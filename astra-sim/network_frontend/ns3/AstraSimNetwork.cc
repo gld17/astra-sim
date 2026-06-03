@@ -3,10 +3,9 @@
 #include "extern/remote_memory_backend/analytical/AnalyticalRemoteMemory.hh"
 #include <json/json.hpp>
 
-// monkey patch, the spdlog include <syslog.h> and define these macros, and
-// break the ns3 log enum keys
+// spdlog includes <syslog.h>, whose LOG_* macros conflict with ns-3 log enum keys.
 #define NS3_LOG_COMPAT_UNDEF_SYSLOG
-#include "astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h"
+#include "astra-sim/network_frontend/ns3/Ns3LogCompatibility.hh"
 
 #include "entry.h"
 #include "ns3/applications-module.h"
@@ -16,7 +15,7 @@
 #include "ns3/network-module.h"
 
 #undef NS3_LOG_COMPAT_UNDEF_SYSLOG
-#include "astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h"
+#include "astra-sim/network_frontend/ns3/Ns3LogCompatibility.hh"
 
 #include <execinfo.h>
 #include <fstream>

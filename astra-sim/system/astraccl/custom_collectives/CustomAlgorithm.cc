@@ -24,7 +24,7 @@ CustomAlgorithm::CustomAlgorithm(std::string et_filename, int id, int pos_in_com
         this->et_feeder = new Chakra::FeederV3::ETFeeder(et_filename);
         this->comm_group = comm_group;
     } catch (const std::runtime_error& e) {
-        // TODO(jinsun): Solve.
+        // TODO(jinsun): Propagate missing ET files as configuration errors instead of exiting here.
         auto logger = AstraSim::LoggerFactory::get_logger("system::astraccl::custom_collectives");
         logger->error("Error: Cannot access et file for collective algorithm: \n'" + et_filename + "'.\n"
                      "Please adjust the system JSON file, and keep in mind the path to the et file is relative to the working directory.\n"
@@ -63,8 +63,8 @@ void CustomAlgorithm::issue(shared_ptr<Chakra::FeederV3::ETFeederNode> node) {
         stream->owner->front_end_sim_send(
             0, Sys::dummy_data,
             // Note that we're using the comm size as hardcoded in the Impl
-            // Chakra et, ed through the comm. api, and ignore the comm.size fed
-            // in the workload chakra et. TODO: fix.
+            // Chakra ET, pass it through the communication API, and ignore the
+            // communication size from the workload Chakra ET.
             node->comm_size(), UINT8, dst_rank, node->comm_tag(),
             &snd_req, Sys::FrontEndSendRecvType::NATIVE, &Sys::handleEvent,
             sehd);

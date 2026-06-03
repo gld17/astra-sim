@@ -69,7 +69,7 @@ Statistics::OperatorStatistics::OperatorType Statistics::OperatorStatistics::
         LoggerFactory::get_logger("statistics")
             ->critical("Invalid node_type, node.id={}, node.type={}",
                        node->id(), static_cast<uint64_t>(node->type()));
-        assert(false);
+        assert(false && "Statistics::get_operator_type received an unknown Chakra node type");
     }
     return stat_node_type;
 }

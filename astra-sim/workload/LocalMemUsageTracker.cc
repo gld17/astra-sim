@@ -143,8 +143,7 @@ void LocalMemUsageTracker::recordWrites(
       this->tensorSize.insert({tensorName, tensorSize});
       this->memWrites.insert({tensorName, writeActivity});
     } else {
-      // each tensor should only be written once.
-      assert(false);
+      assert(false && "LocalMemUsageTracker::recordMemWrite received a duplicate tensor write");
     }
   }
 }

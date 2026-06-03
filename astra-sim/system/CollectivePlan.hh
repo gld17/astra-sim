@@ -7,7 +7,7 @@
 
 #include <vector>
 
-#include "astra-sim/system/Common.hh"
+#include "astra-sim/common/Common.hh"
 #include "astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh"
 
 namespace AstraSim {

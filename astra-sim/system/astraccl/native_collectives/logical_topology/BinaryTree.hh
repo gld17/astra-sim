@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
 
 #include <map>
 
-#include "astra-sim/system/Common.hh"
+#include "astra-sim/common/Common.hh"
 #include "astra-sim/system/astraccl/native_collectives/logical_topology/BasicLogicalTopology.hh"
 #include "astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh"
 

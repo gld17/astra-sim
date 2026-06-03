@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
 #ifndef __NODE_HH__
 #define __NODE_HH__
 
-#include "astra-sim/system/Common.hh"
+#include "astra-sim/common/Common.hh"
 #include "astra-sim/system/astraccl/native_collectives/logical_topology/ComputeNode.hh"
 
 namespace AstraSim {

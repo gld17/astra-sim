@@ -1027,8 +1027,7 @@ int Sys::get_priority(int explicit_priority) {
         return explicit_priority;
     }
 
-    // should not reach here
-    assert(false);
+    assert(false && "Sys::get_priority received an unsupported scheduling policy");
     std::exit(-1);
 }
 

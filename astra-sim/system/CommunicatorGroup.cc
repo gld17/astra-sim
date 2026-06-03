@@ -84,7 +84,7 @@ CollectivePlan* CommunicatorGroup::get_collective_plan(ComType comm_type, uint64
                                dimensions_involved, should_be_removed);
         return comm_plans[comm_type];
     }
-    assert(false);
+    assert(false && "CommunicatorGroup::get_collective_plan should return from one of the handled communication group branches");
     return nullptr;
 }
 

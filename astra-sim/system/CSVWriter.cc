@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
 #include "astra-sim/system/CSVWriter.hh"
 
 #include "astra-sim/common/Logging.hh"
-#include "astra-sim/system/Common.hh"
+#include "astra-sim/common/Common.hh"
 
 #include <cassert>
 #include <cmath>
