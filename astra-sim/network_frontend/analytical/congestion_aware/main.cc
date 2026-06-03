@@ -10,6 +10,10 @@ LICENSE file in the root directory of this source tree.
 #include <astra-network-analytical/common/NetworkParser.h>
 #include <astra-network-analytical/congestion_aware/Helper.h>
 #include <remote_memory_backend/analytical/AnalyticalRemoteMemory.hh>
+#include <algorithm>
+#include <iostream>
+#include <utility>
+#include <vector>
 
 using namespace AstraSim;
 using namespace Analytical;
@@ -17,6 +21,31 @@ using namespace AstraSimAnalytical;
 using namespace AstraSimAnalyticalCongestionAware;
 using namespace NetworkAnalytical;
 using namespace NetworkAnalyticalCongestionAware;
+
+static Tick calculate_total_runtime_from_intervals(
+    std::vector<std::pair<Tick, Tick>> intervals) {
+    if (intervals.empty()) {
+        return 0;
+    }
+
+    std::sort(intervals.begin(), intervals.end());
+
+    Tick total_runtime = 0;
+    Tick merged_start = intervals[0].first;
+    Tick merged_end = intervals[0].second;
+
+    for (const auto& [start, end] : intervals) {
+        if (start <= merged_end) {
+            merged_end = std::max(merged_end, end);
+        } else {
+            total_runtime += merged_end - merged_start;
+            merged_start = start;
+            merged_end = end;
+        }
+    }
+    total_runtime += merged_end - merged_start;
+    return total_runtime;
+}
 
 int main(int argc, char* argv[]) {
     // Parse command line arguments
@@ -100,6 +129,47 @@ int main(int argc, char* argv[]) {
         event_queue->proceed();
     }
 
+    Tick wall_time_ns = 0;
+    Tick gpu_time_ns = 0;
+    Tick comm_time_ns = 0;
+    Tick comp_comm_overlap_ns = 0;
+
+    for (const auto* system : systems) {
+        Tick rank_wall_time_ns = 0;
+        std::vector<std::pair<Tick, Tick>> gpu_intervals;
+        std::vector<std::pair<Tick, Tick>> comm_intervals;
+
+        for (const auto& [node_id, stat] :
+             system->workload->stats->get_operator_statistics()) {
+            (void)node_id;
+            rank_wall_time_ns = std::max(rank_wall_time_ns, stat.end_time);
+            if (stat.type ==
+                Statistics::OperatorStatistics::OperatorType::GPU) {
+                gpu_intervals.push_back({stat.start_time, stat.end_time});
+            } else if (
+                stat.type ==
+                Statistics::OperatorStatistics::OperatorType::COMM) {
+                comm_intervals.push_back({stat.start_time, stat.end_time});
+            }
+        }
+
+        const Tick rank_gpu_time_ns =
+            calculate_total_runtime_from_intervals(gpu_intervals);
+        const Tick rank_comm_time_ns =
+            calculate_total_runtime_from_intervals(comm_intervals);
+        Tick rank_comp_comm_overlap_ns = 0;
+        if (!gpu_intervals.empty() && !comm_intervals.empty() &&
+            rank_gpu_time_ns + rank_comm_time_ns > rank_wall_time_ns) {
+            rank_comp_comm_overlap_ns =
+                rank_gpu_time_ns + rank_comm_time_ns - rank_wall_time_ns;
+        }
+
+        wall_time_ns = std::max(wall_time_ns, rank_wall_time_ns);
+        gpu_time_ns += rank_gpu_time_ns;
+        comm_time_ns += rank_comm_time_ns;
+        comp_comm_overlap_ns += rank_comp_comm_overlap_ns;
+    }
+
     for (auto it : systems) {
         delete it;
     }
@@ -107,5 +177,10 @@ int main(int argc, char* argv[]) {
 
     // terminate simulation
     AstraSim::LoggerFactory::shutdown();
+    std::cout << "ASTRA_SIM_RESULT:{\"wall_time_ns\":" << wall_time_ns
+              << ",\"gpu_time_ns\":" << gpu_time_ns
+              << ",\"comm_time_ns\":" << comm_time_ns
+              << ",\"comp_comm_overlap_ns\":" << comp_comm_overlap_ns << "}"
+              << std::endl;
     return 0;
 }

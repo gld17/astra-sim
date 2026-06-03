@@ -251,7 +251,8 @@ void Workload::issue_comp(shared_ptr<Chakra::FeederV3::ETFeederNode> node) {
     wlhd->node_id = node->id();
 
     double num_ops = static_cast<double>(node->num_ops<uint64_t>());
-    double tensor_size = static_cast<double>(node->tensor_size<uint64_t>());
+    double tensor_size = static_cast<double>(
+        node->tensor_size<uint64_t>() * sys->et_data_element_size);
 
     // if tensor_size is 0 during roofline mode, this is an invalid node
     if (tensor_size == 0) {
@@ -337,7 +338,8 @@ void Workload::issue_coll_comm(
     CommunicatorGroup* comm_group = extract_comm_group(node);
     const auto comm_type =
         static_cast<ChakraCollectiveCommType>(node->comm_type<uint64_t>());
-    const auto comm_size = node->comm_size<uint64_t>();
+    const auto comm_size =
+        node->comm_size<uint64_t>() * sys->et_data_element_size;
     // Record communication size for bandwidth calculation
     stats->get_operator_statistics(node->id()).comm_size = comm_size;
     // TODO: comm_tag? which is used to distinguish two different collective in
@@ -397,7 +399,7 @@ void Workload::issue_send_comm(
         throw std::runtime_error("Send node should be issued by the sender");
     }
     const auto dst = node->comm_dst<uint32_t>();
-    const auto size = node->comm_size<uint64_t>();
+    const auto size = node->comm_size<uint64_t>() * sys->et_data_element_size;
     // Record communication size for bandwidth calculation
     stats->get_operator_statistics(node->id()).comm_size = size;
     const auto tag = node->comm_tag<uint32_t>();
@@ -423,7 +425,7 @@ void Workload::issue_recv_comm(
     if (dst != this->sys->id) {
         throw std::runtime_error("Recv node should be issued by the receiver");
     }
-    const auto size = node->comm_size<uint64_t>();
+    const auto size = node->comm_size<uint64_t>() * sys->et_data_element_size;
     // Record communication size for bandwidth calculation
     stats->get_operator_statistics(node->id()).comm_size = size;
     const auto tag = node->comm_tag<uint32_t>();

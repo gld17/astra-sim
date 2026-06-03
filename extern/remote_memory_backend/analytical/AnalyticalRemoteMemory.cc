@@ -7,7 +7,7 @@ the root directory of this source tree.
 #include <json/json.hpp>
 #include <fstream>
 #include <iostream>
-#include "astra-sim/system/Common.hh"
+#include "astra-sim/common/Common.hh"
 #include "astra-sim/system/WorkloadLayerHandlerData.hh"
 
 using namespace std;

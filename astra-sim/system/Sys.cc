@@ -322,6 +322,9 @@ bool Sys::initialize_sys(string name) {
 
     json j;
     inFile >> j;
+    if (j.contains("et-data-element-size")) {
+        et_data_element_size = j["et-data-element-size"];
+    }
     if (j.contains("scheduling-policy")) {
         string inp_scheduling_policy = j["scheduling-policy"];
         if (inp_scheduling_policy == "LIFO") {

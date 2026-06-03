@@ -257,6 +257,7 @@ class Sys : public Callable {
 
     // workload
     Workload* workload;
+    uint64_t et_data_element_size = 1;
 
     // roofline model
     bool roofline_enabled;
