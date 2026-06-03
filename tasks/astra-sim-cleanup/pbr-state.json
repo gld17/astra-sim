@@ -5,10 +5,10 @@
   "task_dir": "/share/guolidong-nfs/SeeSpace/SCSP_v1/astra-sim/tasks/astra-sim-cleanup",
   "base_branch": "master",
   "phase": "PLAN",
-  "step": "P3_GIT_CONFIRM",
+  "step": "P4_PLAN_COMMIT",
   "plan_created": true,
   "plan_confirmed": true,
-  "git_info_confirmed": false,
+  "git_info_confirmed": true,
   "plan_committed": false,
   "plan_quiz_generated": false,
   "plan_quiz_passed": false,
@@ -30,5 +30,5 @@
   "settlement_done": false,
   "last_completed_step": "P1_INIT",
   "blocked_reason": "",
-  "updated_at": "2026-06-03T15:12:54"
+  "updated_at": "2026-06-03T15:24:06"
 }
