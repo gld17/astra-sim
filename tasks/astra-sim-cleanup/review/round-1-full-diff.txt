@@ -1,0 +1,1412 @@
+=== git status --short ===
+ M .gitignore
+ M astra-sim/common/AstraNetworkAPI.hh
+ M astra-sim/network_frontend/analytical/include/common/CommonNetworkApi.hh
+ M astra-sim/network_frontend/ns3/AstraSimNetwork.cc
+ D astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h
+ D astra-sim/system/AstraSimDataAPI.hh
+ M astra-sim/system/BaseStream.hh
+ M astra-sim/system/BasicEventHandlerData.hh
+ M astra-sim/system/CSVWriter.cc
+ M astra-sim/system/Callable.hh
+ M astra-sim/system/CollectivePhase.hh
+ M astra-sim/system/CollectivePlan.hh
+ D astra-sim/system/Common.hh
+ M astra-sim/system/CommunicatorGroup.cc
+ M astra-sim/system/CommunicatorGroup.hh
+ M astra-sim/system/DataSet.hh
+ M astra-sim/system/LogGP.hh
+ M astra-sim/system/MemBus.hh
+ M astra-sim/system/MemMovRequest.hh
+ M astra-sim/system/MyPacket.hh
+ M astra-sim/system/NetworkStat.hh
+ M astra-sim/system/PacketBundle.hh
+ M astra-sim/system/RendezvousRecvData.hh
+ M astra-sim/system/RendezvousSendData.hh
+ M astra-sim/system/SendPacketEventHandlerData.hh
+ M astra-sim/system/SimRecvCaller.hh
+ M astra-sim/system/StreamStat.hh
+ M astra-sim/system/Sys.cc
+ M astra-sim/system/UsageTracker.hh
+ M astra-sim/system/astraccl/custom_collectives/CustomAlgorithm.cc
+ M astra-sim/system/astraccl/native_collectives/logical_topology/BinaryTree.hh
+ M astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh
+ M astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh
+ M astra-sim/system/scheduling/OfflineGreedy.hh
+ M astra-sim/workload/LocalMemUsageTracker.cc
+ M astra-sim/workload/Statistics.cc
+ M tasks/astra-sim-cleanup/pbr-state.json
+?? tasks/astra-sim-cleanup/plan-quiz.md
+?? tasks/astra-sim-cleanup/review/
+
+=== committed diff: main...HEAD ===
+
+=== working tree diff: git diff main ===
+diff --git a/.gitignore b/.gitignore
+index f681780..067e261 100755
+--- a/.gitignore
++++ b/.gitignore
+@@ -29,3 +29,6 @@ build/astra_htsim/build/
+ 
+ # runs
+ runs
++
++build_test/
++__pycache__/
+diff --git a/astra-sim/common/AstraNetworkAPI.hh b/astra-sim/common/AstraNetworkAPI.hh
+index 37079ce..08550b2 100644
+--- a/astra-sim/common/AstraNetworkAPI.hh
++++ b/astra-sim/common/AstraNetworkAPI.hh
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #ifndef __ASTRA_NETWORK_API_HH__
+ #define __ASTRA_NETWORK_API_HH__
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/network_frontend/analytical/include/common/CommonNetworkApi.hh b/astra-sim/network_frontend/analytical/include/common/CommonNetworkApi.hh
+index 770fd9e..e70ef6c 100644
+--- a/astra-sim/network_frontend/analytical/include/common/CommonNetworkApi.hh
++++ b/astra-sim/network_frontend/analytical/include/common/CommonNetworkApi.hh
+@@ -9,7 +9,7 @@ LICENSE file in the root directory of this source tree.
+ #include "common/ChunkIdGenerator.hh"
+ #include <astra-network-analytical/common/EventQueue.h>
+ #include <astra-sim/common/AstraNetworkAPI.hh>
+-#include <astra-sim/system/Common.hh>
++#include <astra-sim/common/Common.hh>
+ #include <memory>
+ #include <vector>
+ 
+diff --git a/astra-sim/network_frontend/ns3/AstraSimNetwork.cc b/astra-sim/network_frontend/ns3/AstraSimNetwork.cc
+index 3a6c699..d9b504b 100644
+--- a/astra-sim/network_frontend/ns3/AstraSimNetwork.cc
++++ b/astra-sim/network_frontend/ns3/AstraSimNetwork.cc
+@@ -3,10 +3,9 @@
+ #include "extern/remote_memory_backend/analytical/AnalyticalRemoteMemory.hh"
+ #include <json/json.hpp>
+ 
+-// monkey patch, the spdlog include <syslog.h> and define these macros, and
+-// break the ns3 log enum keys
++// spdlog includes <syslog.h>, whose LOG_* macros conflict with ns-3 log enum keys.
+ #define NS3_LOG_COMPAT_UNDEF_SYSLOG
+-#include "astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h"
++#include "astra-sim/network_frontend/ns3/Ns3LogCompatibility.hh"
+ 
+ #include "entry.h"
+ #include "ns3/applications-module.h"
+@@ -16,7 +15,7 @@
+ #include "ns3/network-module.h"
+ 
+ #undef NS3_LOG_COMPAT_UNDEF_SYSLOG
+-#include "astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h"
++#include "astra-sim/network_frontend/ns3/Ns3LogCompatibility.hh"
+ 
+ #include <execinfo.h>
+ #include <fstream>
+diff --git a/astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h b/astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h
+deleted file mode 100644
+index b17428f..0000000
+--- a/astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h
++++ /dev/null
+@@ -1,25 +0,0 @@
+-// not good solution, but works
+-#ifdef NS3_LOG_COMPAT_UNDEF_SYSLOG
+-
+-#undef LOG_EMERG
+-#undef LOG_ALERT
+-#undef LOG_CRIT
+-#undef LOG_ERR
+-#undef LOG_WARNING
+-#undef LOG_NOTICE
+-#undef LOG_INFO
+-#undef LOG_DEBUG
+-
+-#else
+-
+-// I guess redefine them back is good, but just not figure out how
+-// #define LOG_EMERG 0
+-// #define LOG_ALERT 1
+-// #define LOG_CRIT 2
+-// #define LOG_ERR 3
+-// #define LOG_WARNING 4
+-// #define LOG_NOTICE 5
+-// #define LOG_INFO 6
+-// #define LOG_DEBUG 7
+-
+-#endif
+diff --git a/astra-sim/system/AstraSimDataAPI.hh b/astra-sim/system/AstraSimDataAPI.hh
+deleted file mode 100644
+index 2fa4110..0000000
+--- a/astra-sim/system/AstraSimDataAPI.hh
++++ /dev/null
+@@ -1,45 +0,0 @@
+-/******************************************************************************
+-This source code is licensed under the MIT license found in the
+-LICENSE file in the root directory of this source tree.
+-*******************************************************************************/
+-
+-#ifndef __ASTRA_SIM_DATA_API_HH__
+-#define __ASTRA_SIM_DATA_API_HH__
+-
+-#include <list>
+-#include <string>
+-#include <vector>
+-
+-namespace AstraSim {
+-
+-class LayerData {
+-  public:
+-    std::string layer_name;
+-    double total_forward_pass_compute;
+-    double total_weight_grad_compute;
+-    double total_input_grad_compute;
+-    double total_waiting_for_fwd_comm;
+-    double total_waiting_for_wg_comm;
+-    double total_waiting_for_ig_comm;
+-    double total_fwd_comm;
+-    double total_weight_grad_comm;
+-    double total_input_grad_comm;
+-    std::list<std::pair<int, double>>
+-        avg_queuing_delay;  // int is phase #, double is latency
+-    std::list<std::pair<int, double>>
+-        avg_network_message_dealy;  // int is phase #, double is latency
+-};
+-
+-class AstraSimDataAPI {
+-  public:
+-    std::string run_name;
+-    std::list<LayerData> layers_stats;
+-    std::vector<double> avg_chunk_latency_per_logical_dimension;
+-    double workload_finished_time;
+-    double total_compute;
+-    double total_exposed_comm;
+-};
+-
+-}  // namespace AstraSim
+-
+-#endif /* __ASTRA_SIM_DATA_API_HH__ */
+diff --git a/astra-sim/system/BaseStream.hh b/astra-sim/system/BaseStream.hh
+index fe596f4..8f79b1f 100644
+--- a/astra-sim/system/BaseStream.hh
++++ b/astra-sim/system/BaseStream.hh
+@@ -11,7 +11,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/Callable.hh"
+ #include "astra-sim/system/CollectivePhase.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/DataSet.hh"
+ #include "astra-sim/system/StreamStat.hh"
+ #include "astra-sim/system/Sys.hh"
+diff --git a/astra-sim/system/BasicEventHandlerData.hh b/astra-sim/system/BasicEventHandlerData.hh
+index 9916fc5..55418cb 100644
+--- a/astra-sim/system/BasicEventHandlerData.hh
++++ b/astra-sim/system/BasicEventHandlerData.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __BASIC_EVENT_HANDLER_DATA_HH__
+ 
+ #include "astra-sim/system/CallData.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/CSVWriter.cc b/astra-sim/system/CSVWriter.cc
+index 327405d..07bb6f4 100644
+--- a/astra-sim/system/CSVWriter.cc
++++ b/astra-sim/system/CSVWriter.cc
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #include "astra-sim/system/CSVWriter.hh"
+ 
+ #include "astra-sim/common/Logging.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ #include <cassert>
+ #include <cmath>
+diff --git a/astra-sim/system/Callable.hh b/astra-sim/system/Callable.hh
+index d110429..322686c 100644
+--- a/astra-sim/system/Callable.hh
++++ b/astra-sim/system/Callable.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __CALLABLE_HH__
+ 
+ #include "astra-sim/system/CallData.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/CollectivePhase.hh b/astra-sim/system/CollectivePhase.hh
+index ad05456..343aa56 100644
+--- a/astra-sim/system/CollectivePhase.hh
++++ b/astra-sim/system/CollectivePhase.hh
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #ifndef __COLLECTIVE_PHASE_HH__
+ #define __COLLECTIVE_PHASE_HH__
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/CollectivePlan.hh b/astra-sim/system/CollectivePlan.hh
+index ae43772..c9ad712 100644
+--- a/astra-sim/system/CollectivePlan.hh
++++ b/astra-sim/system/CollectivePlan.hh
+@@ -7,7 +7,7 @@
+ 
+ #include <vector>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/Common.hh b/astra-sim/system/Common.hh
+deleted file mode 100644
+index 8dc7696..0000000
+--- a/astra-sim/system/Common.hh
++++ /dev/null
+@@ -1,119 +0,0 @@
+-/******************************************************************************
+-This source code is licensed under the MIT license found in the
+-LICENSE file in the root directory of this source tree.
+-*******************************************************************************/
+-
+-#ifndef __COMMON_HH__
+-#define __COMMON_HH__
+-
+-#include <cstdint>
+-#include <string>
+-
+-namespace AstraSim {
+-
+-typedef unsigned long long Tick;
+-
+-constexpr uint64_t CLOCK_PERIOD = 1;           // 1ns
+-constexpr uint64_t FREQ = 1000 * 1000 * 1000;  // 1GHz
+-
+-enum time_type_e { SE = 0, MS, US, NS, FS };
+-
+-enum req_type_e { UINT8 = 0, BFLOAT16, FP32 };
+-
+-struct timespec_t {
+-    time_type_e time_res;
+-    long double time_val;
+-};
+-
+-struct sim_request {
+-    uint32_t srcRank;
+-    uint32_t dstRank;
+-    uint32_t tag;
+-    req_type_e reqType;
+-    uint64_t reqCount;
+-    uint32_t vnet;
+-    uint32_t layerNum;
+-};
+-
+-class MetaData {
+-  public:
+-    timespec_t timestamp;
+-};
+-
+-enum class ComType {
+-    None = 0,
+-    Reduce_Scatter,
+-    All_Gather,
+-    All_Reduce,
+-    All_to_All,
+-    All_Reduce_All_to_All
+-};
+-
+-enum class CollectiveOptimization { Baseline = 0, LocalBWAware };
+-
+-enum class CollectiveBarrier { Blocking = 0, Non_Blocking };
+-
+-enum class SchedulingPolicy { LIFO = 0, FIFO, EXPLICIT, None };
+-
+-enum class IntraDimensionScheduling {
+-    FIFO = 0,
+-    RG,
+-    SmallestFirst,
+-    LessRemainingPhaseFirst
+-};
+-
+-enum class InterDimensionScheduling {
+-    Ascending = 0,
+-    OnlineGreedy,
+-    RoundRobin,
+-    OfflineGreedy,
+-    OfflineGreedyFlex
+-};
+-
+-enum class InjectionPolicy {
+-    Infinite = 0,
+-    Aggressive,
+-    SemiAggressive,
+-    ExtraAggressive,
+-    Normal
+-};
+-
+-enum class PacketRouting { Hardware = 0, Software };
+-
+-enum class BusType { Both = 0, Shared, Mem };
+-
+-enum class StreamState {
+-    Created = 0,
+-    Transferring,
+-    Ready,
+-    Executing,
+-    Zombie,
+-    Dead
+-};
+-
+-enum class EventType {
+-    CallEvents = 0,
+-    General,
+-    RendezvousSend,
+-    RendezvousRecv,
+-    PacketReceived,
+-    PacketSent,
+-    Rec_Finished,
+-    Send_Finished,
+-    Processing_Finished,
+-    NPU_to_MA,
+-    MA_to_NPU,
+-    Consider_Process,
+-    Consider_Retire,
+-    Consider_Send_Back,
+-    StreamInit,
+-    CommProcessingFinished,
+-    CollectiveCommunicationFinished,
+-    CompFinished,
+-    MemLoadFinished,
+-    MemStoreFinished
+-};
+-
+-}  // namespace AstraSim
+-
+-#endif /* __COMMON_HH__ */
+diff --git a/astra-sim/system/CommunicatorGroup.cc b/astra-sim/system/CommunicatorGroup.cc
+index bd88555..5ed4cbf 100644
+--- a/astra-sim/system/CommunicatorGroup.cc
++++ b/astra-sim/system/CommunicatorGroup.cc
+@@ -84,7 +84,7 @@ CollectivePlan* CommunicatorGroup::get_collective_plan(ComType comm_type, uint64
+                                dimensions_involved, should_be_removed);
+         return comm_plans[comm_type];
+     }
+-    assert(false);
++    assert(false && "CommunicatorGroup::get_collective_plan should return from one of the handled communication group branches");
+     return nullptr;
+ }
+ 
+diff --git a/astra-sim/system/CommunicatorGroup.hh b/astra-sim/system/CommunicatorGroup.hh
+index e9cba79..42aae2b 100644
+--- a/astra-sim/system/CommunicatorGroup.hh
++++ b/astra-sim/system/CommunicatorGroup.hh
+@@ -10,7 +10,7 @@ LICENSE file in the root directory of this source tree.
+ #include <map>
+ #include <vector>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/DataSet.hh b/astra-sim/system/DataSet.hh
+index df2033c..1322548 100644
+--- a/astra-sim/system/DataSet.hh
++++ b/astra-sim/system/DataSet.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/CallData.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/StreamStat.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/LogGP.hh b/astra-sim/system/LogGP.hh
+index 92d4619..7a810d3 100644
+--- a/astra-sim/system/LogGP.hh
++++ b/astra-sim/system/LogGP.hh
+@@ -9,7 +9,7 @@ LICENSE file in the root directory of this source tree.
+ #include <list>
+ 
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/MemBus.hh"
+ #include "astra-sim/system/MemMovRequest.hh"
+ 
+diff --git a/astra-sim/system/MemBus.hh b/astra-sim/system/MemBus.hh
+index f4e28a1..9585756 100644
+--- a/astra-sim/system/MemBus.hh
++++ b/astra-sim/system/MemBus.hh
+@@ -9,7 +9,7 @@ LICENSE file in the root directory of this source tree.
+ #include <string>
+ 
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/MemMovRequest.hh b/astra-sim/system/MemMovRequest.hh
+index b7b2d0d..19ae2b8 100644
+--- a/astra-sim/system/MemMovRequest.hh
++++ b/astra-sim/system/MemMovRequest.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __MEM_MOV_REQUEST_HH__
+ 
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/SharedBusStat.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+diff --git a/astra-sim/system/MyPacket.hh b/astra-sim/system/MyPacket.hh
+index e53b02f..090768a 100644
+--- a/astra-sim/system/MyPacket.hh
++++ b/astra-sim/system/MyPacket.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __MY_PACKET_HH__
+ 
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/NetworkStat.hh b/astra-sim/system/NetworkStat.hh
+index ced7eb5..d794dce 100644
+--- a/astra-sim/system/NetworkStat.hh
++++ b/astra-sim/system/NetworkStat.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include <list>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/PacketBundle.hh b/astra-sim/system/PacketBundle.hh
+index 57996d5..859b353 100644
+--- a/astra-sim/system/PacketBundle.hh
++++ b/astra-sim/system/PacketBundle.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/BaseStream.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/MemBus.hh"
+ #include "astra-sim/system/MyPacket.hh"
+ 
+diff --git a/astra-sim/system/RendezvousRecvData.hh b/astra-sim/system/RendezvousRecvData.hh
+index 175e182..38d61a9 100644
+--- a/astra-sim/system/RendezvousRecvData.hh
++++ b/astra-sim/system/RendezvousRecvData.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __RENDEZVOUS_RECV_DATA_HH__
+ 
+ #include "astra-sim/system/BasicEventHandlerData.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/SimRecvCaller.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+diff --git a/astra-sim/system/RendezvousSendData.hh b/astra-sim/system/RendezvousSendData.hh
+index ca3dca0..9e297d7 100644
+--- a/astra-sim/system/RendezvousSendData.hh
++++ b/astra-sim/system/RendezvousSendData.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __RENDEZVOUS_SEND_DATA_HH__
+ 
+ #include "astra-sim/system/BasicEventHandlerData.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/SimSendCaller.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+diff --git a/astra-sim/system/SendPacketEventHandlerData.hh b/astra-sim/system/SendPacketEventHandlerData.hh
+index 00e9514..942b730 100644
+--- a/astra-sim/system/SendPacketEventHandlerData.hh
++++ b/astra-sim/system/SendPacketEventHandlerData.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/BasicEventHandlerData.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/WorkloadLayerHandlerData.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/SimRecvCaller.hh b/astra-sim/system/SimRecvCaller.hh
+index abcb05d..8081489 100644
+--- a/astra-sim/system/SimRecvCaller.hh
++++ b/astra-sim/system/SimRecvCaller.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/CallData.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/StreamStat.hh b/astra-sim/system/StreamStat.hh
+index 87f3b41..b348983 100644
+--- a/astra-sim/system/StreamStat.hh
++++ b/astra-sim/system/StreamStat.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include <list>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/NetworkStat.hh"
+ #include "astra-sim/system/SharedBusStat.hh"
+ 
+diff --git a/astra-sim/system/Sys.cc b/astra-sim/system/Sys.cc
+index d2a279b..2f93fff 100644
+--- a/astra-sim/system/Sys.cc
++++ b/astra-sim/system/Sys.cc
+@@ -1027,8 +1027,7 @@ int Sys::get_priority(int explicit_priority) {
+         return explicit_priority;
+     }
+ 
+-    // should not reach here
+-    assert(false);
++    assert(false && "Sys::get_priority received an unsupported scheduling policy");
+     std::exit(-1);
+ }
+ 
+diff --git a/astra-sim/system/UsageTracker.hh b/astra-sim/system/UsageTracker.hh
+index 2fc7f04..4a43f1b 100644
+--- a/astra-sim/system/UsageTracker.hh
++++ b/astra-sim/system/UsageTracker.hh
+@@ -10,7 +10,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/CSVWriter.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/Usage.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/astraccl/custom_collectives/CustomAlgorithm.cc b/astra-sim/system/astraccl/custom_collectives/CustomAlgorithm.cc
+index e6351fb..1f65ea9 100644
+--- a/astra-sim/system/astraccl/custom_collectives/CustomAlgorithm.cc
++++ b/astra-sim/system/astraccl/custom_collectives/CustomAlgorithm.cc
+@@ -24,7 +24,7 @@ CustomAlgorithm::CustomAlgorithm(std::string et_filename, int id, int pos_in_com
+         this->et_feeder = new Chakra::FeederV3::ETFeeder(et_filename);
+         this->comm_group = comm_group;
+     } catch (const std::runtime_error& e) {
+-        // TODO(jinsun): Solve.
++        // TODO(jinsun): Propagate missing ET files as configuration errors instead of exiting here.
+         auto logger = AstraSim::LoggerFactory::get_logger("system::astraccl::custom_collectives");
+         logger->error("Error: Cannot access et file for collective algorithm: \n'" + et_filename + "'.\n"
+                      "Please adjust the system JSON file, and keep in mind the path to the et file is relative to the working directory.\n"
+@@ -63,8 +63,8 @@ void CustomAlgorithm::issue(shared_ptr<Chakra::FeederV3::ETFeederNode> node) {
+         stream->owner->front_end_sim_send(
+             0, Sys::dummy_data,
+             // Note that we're using the comm size as hardcoded in the Impl
+-            // Chakra et, ed through the comm. api, and ignore the comm.size fed
+-            // in the workload chakra et. TODO: fix.
++            // Chakra ET, pass it through the communication API, and ignore the
++            // communication size from the workload Chakra ET.
+             node->comm_size(), UINT8, dst_rank, node->comm_tag(),
+             &snd_req, Sys::FrontEndSendRecvType::NATIVE, &Sys::handleEvent,
+             sehd);
+diff --git a/astra-sim/system/astraccl/native_collectives/logical_topology/BinaryTree.hh b/astra-sim/system/astraccl/native_collectives/logical_topology/BinaryTree.hh
+index f6127f0..3328329 100644
+--- a/astra-sim/system/astraccl/native_collectives/logical_topology/BinaryTree.hh
++++ b/astra-sim/system/astraccl/native_collectives/logical_topology/BinaryTree.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include <map>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/astraccl/native_collectives/logical_topology/BasicLogicalTopology.hh"
+ #include "astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh"
+ 
+diff --git a/astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh b/astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh
+index f025bef..3c9de2d 100644
+--- a/astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh
++++ b/astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #ifndef __LOGICAL_TOPOLOGY_HH__
+ #define __LOGICAL_TOPOLOGY_HH__
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/astraccl/CollectiveImpl.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh b/astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh
+index 39a664b..48f7d1d 100644
+--- a/astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh
++++ b/astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #ifndef __NODE_HH__
+ #define __NODE_HH__
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/astraccl/native_collectives/logical_topology/ComputeNode.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/scheduling/OfflineGreedy.hh b/astra-sim/system/scheduling/OfflineGreedy.hh
+index 7ba3b7a..d812a9e 100644
+--- a/astra-sim/system/scheduling/OfflineGreedy.hh
++++ b/astra-sim/system/scheduling/OfflineGreedy.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include <vector>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/workload/LocalMemUsageTracker.cc b/astra-sim/workload/LocalMemUsageTracker.cc
+index 8cc7b4c..cc14703 100644
+--- a/astra-sim/workload/LocalMemUsageTracker.cc
++++ b/astra-sim/workload/LocalMemUsageTracker.cc
+@@ -143,8 +143,7 @@ void LocalMemUsageTracker::recordWrites(
+       this->tensorSize.insert({tensorName, tensorSize});
+       this->memWrites.insert({tensorName, writeActivity});
+     } else {
+-      // each tensor should only be written once.
+-      assert(false);
++      assert(false && "LocalMemUsageTracker::recordMemWrite received a duplicate tensor write");
+     }
+   }
+ }
+diff --git a/astra-sim/workload/Statistics.cc b/astra-sim/workload/Statistics.cc
+index 628d51b..a6ceb2f 100644
+--- a/astra-sim/workload/Statistics.cc
++++ b/astra-sim/workload/Statistics.cc
+@@ -69,7 +69,7 @@ Statistics::OperatorStatistics::OperatorType Statistics::OperatorStatistics::
+         LoggerFactory::get_logger("statistics")
+             ->critical("Invalid node_type, node.id={}, node.type={}",
+                        node->id(), static_cast<uint64_t>(node->type()));
+-        assert(false);
++        assert(false && "Statistics::get_operator_type received an unknown Chakra node type");
+     }
+     return stat_node_type;
+ }
+diff --git a/tasks/astra-sim-cleanup/pbr-state.json b/tasks/astra-sim-cleanup/pbr-state.json
+index 6e43fb2..8978d5f 100644
+--- a/tasks/astra-sim-cleanup/pbr-state.json
++++ b/tasks/astra-sim-cleanup/pbr-state.json
+@@ -18,8 +18,8 @@
+   "impl_review_written": true,
+   "impl_alignment_checked": true,
+   "impl_loop_complete": true,
+-  "review_round": 0,
+-  "review_loop_started": false,
++  "review_round": 1,
++  "review_loop_started": true,
+   "review_diff_captured": false,
+   "review_result_written": false,
+   "review_fix_summary_written": false,
+@@ -30,5 +30,5 @@
+   "settlement_done": false,
+   "last_completed_step": "P1_INIT",
+   "blocked_reason": "",
+-  "updated_at": "2026-06-03T15:40:27"
++  "updated_at": "2026-06-03T15:47:54"
+ }
+
+=== unstaged working tree diff: git diff ===
+diff --git a/.gitignore b/.gitignore
+index f681780..067e261 100755
+--- a/.gitignore
++++ b/.gitignore
+@@ -29,3 +29,6 @@ build/astra_htsim/build/
+ 
+ # runs
+ runs
++
++build_test/
++__pycache__/
+diff --git a/astra-sim/common/AstraNetworkAPI.hh b/astra-sim/common/AstraNetworkAPI.hh
+index 37079ce..08550b2 100644
+--- a/astra-sim/common/AstraNetworkAPI.hh
++++ b/astra-sim/common/AstraNetworkAPI.hh
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #ifndef __ASTRA_NETWORK_API_HH__
+ #define __ASTRA_NETWORK_API_HH__
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/network_frontend/analytical/include/common/CommonNetworkApi.hh b/astra-sim/network_frontend/analytical/include/common/CommonNetworkApi.hh
+index 770fd9e..e70ef6c 100644
+--- a/astra-sim/network_frontend/analytical/include/common/CommonNetworkApi.hh
++++ b/astra-sim/network_frontend/analytical/include/common/CommonNetworkApi.hh
+@@ -9,7 +9,7 @@ LICENSE file in the root directory of this source tree.
+ #include "common/ChunkIdGenerator.hh"
+ #include <astra-network-analytical/common/EventQueue.h>
+ #include <astra-sim/common/AstraNetworkAPI.hh>
+-#include <astra-sim/system/Common.hh>
++#include <astra-sim/common/Common.hh>
+ #include <memory>
+ #include <vector>
+ 
+diff --git a/astra-sim/network_frontend/ns3/AstraSimNetwork.cc b/astra-sim/network_frontend/ns3/AstraSimNetwork.cc
+index 3a6c699..d9b504b 100644
+--- a/astra-sim/network_frontend/ns3/AstraSimNetwork.cc
++++ b/astra-sim/network_frontend/ns3/AstraSimNetwork.cc
+@@ -3,10 +3,9 @@
+ #include "extern/remote_memory_backend/analytical/AnalyticalRemoteMemory.hh"
+ #include <json/json.hpp>
+ 
+-// monkey patch, the spdlog include <syslog.h> and define these macros, and
+-// break the ns3 log enum keys
++// spdlog includes <syslog.h>, whose LOG_* macros conflict with ns-3 log enum keys.
+ #define NS3_LOG_COMPAT_UNDEF_SYSLOG
+-#include "astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h"
++#include "astra-sim/network_frontend/ns3/Ns3LogCompatibility.hh"
+ 
+ #include "entry.h"
+ #include "ns3/applications-module.h"
+@@ -16,7 +15,7 @@
+ #include "ns3/network-module.h"
+ 
+ #undef NS3_LOG_COMPAT_UNDEF_SYSLOG
+-#include "astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h"
++#include "astra-sim/network_frontend/ns3/Ns3LogCompatibility.hh"
+ 
+ #include <execinfo.h>
+ #include <fstream>
+diff --git a/astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h b/astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h
+deleted file mode 100644
+index b17428f..0000000
+--- a/astra-sim/network_frontend/ns3/ns3_log_monkey_patch.h
++++ /dev/null
+@@ -1,25 +0,0 @@
+-// not good solution, but works
+-#ifdef NS3_LOG_COMPAT_UNDEF_SYSLOG
+-
+-#undef LOG_EMERG
+-#undef LOG_ALERT
+-#undef LOG_CRIT
+-#undef LOG_ERR
+-#undef LOG_WARNING
+-#undef LOG_NOTICE
+-#undef LOG_INFO
+-#undef LOG_DEBUG
+-
+-#else
+-
+-// I guess redefine them back is good, but just not figure out how
+-// #define LOG_EMERG 0
+-// #define LOG_ALERT 1
+-// #define LOG_CRIT 2
+-// #define LOG_ERR 3
+-// #define LOG_WARNING 4
+-// #define LOG_NOTICE 5
+-// #define LOG_INFO 6
+-// #define LOG_DEBUG 7
+-
+-#endif
+diff --git a/astra-sim/system/AstraSimDataAPI.hh b/astra-sim/system/AstraSimDataAPI.hh
+deleted file mode 100644
+index 2fa4110..0000000
+--- a/astra-sim/system/AstraSimDataAPI.hh
++++ /dev/null
+@@ -1,45 +0,0 @@
+-/******************************************************************************
+-This source code is licensed under the MIT license found in the
+-LICENSE file in the root directory of this source tree.
+-*******************************************************************************/
+-
+-#ifndef __ASTRA_SIM_DATA_API_HH__
+-#define __ASTRA_SIM_DATA_API_HH__
+-
+-#include <list>
+-#include <string>
+-#include <vector>
+-
+-namespace AstraSim {
+-
+-class LayerData {
+-  public:
+-    std::string layer_name;
+-    double total_forward_pass_compute;
+-    double total_weight_grad_compute;
+-    double total_input_grad_compute;
+-    double total_waiting_for_fwd_comm;
+-    double total_waiting_for_wg_comm;
+-    double total_waiting_for_ig_comm;
+-    double total_fwd_comm;
+-    double total_weight_grad_comm;
+-    double total_input_grad_comm;
+-    std::list<std::pair<int, double>>
+-        avg_queuing_delay;  // int is phase #, double is latency
+-    std::list<std::pair<int, double>>
+-        avg_network_message_dealy;  // int is phase #, double is latency
+-};
+-
+-class AstraSimDataAPI {
+-  public:
+-    std::string run_name;
+-    std::list<LayerData> layers_stats;
+-    std::vector<double> avg_chunk_latency_per_logical_dimension;
+-    double workload_finished_time;
+-    double total_compute;
+-    double total_exposed_comm;
+-};
+-
+-}  // namespace AstraSim
+-
+-#endif /* __ASTRA_SIM_DATA_API_HH__ */
+diff --git a/astra-sim/system/BaseStream.hh b/astra-sim/system/BaseStream.hh
+index fe596f4..8f79b1f 100644
+--- a/astra-sim/system/BaseStream.hh
++++ b/astra-sim/system/BaseStream.hh
+@@ -11,7 +11,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/Callable.hh"
+ #include "astra-sim/system/CollectivePhase.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/DataSet.hh"
+ #include "astra-sim/system/StreamStat.hh"
+ #include "astra-sim/system/Sys.hh"
+diff --git a/astra-sim/system/BasicEventHandlerData.hh b/astra-sim/system/BasicEventHandlerData.hh
+index 9916fc5..55418cb 100644
+--- a/astra-sim/system/BasicEventHandlerData.hh
++++ b/astra-sim/system/BasicEventHandlerData.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __BASIC_EVENT_HANDLER_DATA_HH__
+ 
+ #include "astra-sim/system/CallData.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/CSVWriter.cc b/astra-sim/system/CSVWriter.cc
+index 327405d..07bb6f4 100644
+--- a/astra-sim/system/CSVWriter.cc
++++ b/astra-sim/system/CSVWriter.cc
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #include "astra-sim/system/CSVWriter.hh"
+ 
+ #include "astra-sim/common/Logging.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ #include <cassert>
+ #include <cmath>
+diff --git a/astra-sim/system/Callable.hh b/astra-sim/system/Callable.hh
+index d110429..322686c 100644
+--- a/astra-sim/system/Callable.hh
++++ b/astra-sim/system/Callable.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __CALLABLE_HH__
+ 
+ #include "astra-sim/system/CallData.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/CollectivePhase.hh b/astra-sim/system/CollectivePhase.hh
+index ad05456..343aa56 100644
+--- a/astra-sim/system/CollectivePhase.hh
++++ b/astra-sim/system/CollectivePhase.hh
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #ifndef __COLLECTIVE_PHASE_HH__
+ #define __COLLECTIVE_PHASE_HH__
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/CollectivePlan.hh b/astra-sim/system/CollectivePlan.hh
+index ae43772..c9ad712 100644
+--- a/astra-sim/system/CollectivePlan.hh
++++ b/astra-sim/system/CollectivePlan.hh
+@@ -7,7 +7,7 @@
+ 
+ #include <vector>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/Common.hh b/astra-sim/system/Common.hh
+deleted file mode 100644
+index 8dc7696..0000000
+--- a/astra-sim/system/Common.hh
++++ /dev/null
+@@ -1,119 +0,0 @@
+-/******************************************************************************
+-This source code is licensed under the MIT license found in the
+-LICENSE file in the root directory of this source tree.
+-*******************************************************************************/
+-
+-#ifndef __COMMON_HH__
+-#define __COMMON_HH__
+-
+-#include <cstdint>
+-#include <string>
+-
+-namespace AstraSim {
+-
+-typedef unsigned long long Tick;
+-
+-constexpr uint64_t CLOCK_PERIOD = 1;           // 1ns
+-constexpr uint64_t FREQ = 1000 * 1000 * 1000;  // 1GHz
+-
+-enum time_type_e { SE = 0, MS, US, NS, FS };
+-
+-enum req_type_e { UINT8 = 0, BFLOAT16, FP32 };
+-
+-struct timespec_t {
+-    time_type_e time_res;
+-    long double time_val;
+-};
+-
+-struct sim_request {
+-    uint32_t srcRank;
+-    uint32_t dstRank;
+-    uint32_t tag;
+-    req_type_e reqType;
+-    uint64_t reqCount;
+-    uint32_t vnet;
+-    uint32_t layerNum;
+-};
+-
+-class MetaData {
+-  public:
+-    timespec_t timestamp;
+-};
+-
+-enum class ComType {
+-    None = 0,
+-    Reduce_Scatter,
+-    All_Gather,
+-    All_Reduce,
+-    All_to_All,
+-    All_Reduce_All_to_All
+-};
+-
+-enum class CollectiveOptimization { Baseline = 0, LocalBWAware };
+-
+-enum class CollectiveBarrier { Blocking = 0, Non_Blocking };
+-
+-enum class SchedulingPolicy { LIFO = 0, FIFO, EXPLICIT, None };
+-
+-enum class IntraDimensionScheduling {
+-    FIFO = 0,
+-    RG,
+-    SmallestFirst,
+-    LessRemainingPhaseFirst
+-};
+-
+-enum class InterDimensionScheduling {
+-    Ascending = 0,
+-    OnlineGreedy,
+-    RoundRobin,
+-    OfflineGreedy,
+-    OfflineGreedyFlex
+-};
+-
+-enum class InjectionPolicy {
+-    Infinite = 0,
+-    Aggressive,
+-    SemiAggressive,
+-    ExtraAggressive,
+-    Normal
+-};
+-
+-enum class PacketRouting { Hardware = 0, Software };
+-
+-enum class BusType { Both = 0, Shared, Mem };
+-
+-enum class StreamState {
+-    Created = 0,
+-    Transferring,
+-    Ready,
+-    Executing,
+-    Zombie,
+-    Dead
+-};
+-
+-enum class EventType {
+-    CallEvents = 0,
+-    General,
+-    RendezvousSend,
+-    RendezvousRecv,
+-    PacketReceived,
+-    PacketSent,
+-    Rec_Finished,
+-    Send_Finished,
+-    Processing_Finished,
+-    NPU_to_MA,
+-    MA_to_NPU,
+-    Consider_Process,
+-    Consider_Retire,
+-    Consider_Send_Back,
+-    StreamInit,
+-    CommProcessingFinished,
+-    CollectiveCommunicationFinished,
+-    CompFinished,
+-    MemLoadFinished,
+-    MemStoreFinished
+-};
+-
+-}  // namespace AstraSim
+-
+-#endif /* __COMMON_HH__ */
+diff --git a/astra-sim/system/CommunicatorGroup.cc b/astra-sim/system/CommunicatorGroup.cc
+index bd88555..5ed4cbf 100644
+--- a/astra-sim/system/CommunicatorGroup.cc
++++ b/astra-sim/system/CommunicatorGroup.cc
+@@ -84,7 +84,7 @@ CollectivePlan* CommunicatorGroup::get_collective_plan(ComType comm_type, uint64
+                                dimensions_involved, should_be_removed);
+         return comm_plans[comm_type];
+     }
+-    assert(false);
++    assert(false && "CommunicatorGroup::get_collective_plan should return from one of the handled communication group branches");
+     return nullptr;
+ }
+ 
+diff --git a/astra-sim/system/CommunicatorGroup.hh b/astra-sim/system/CommunicatorGroup.hh
+index e9cba79..42aae2b 100644
+--- a/astra-sim/system/CommunicatorGroup.hh
++++ b/astra-sim/system/CommunicatorGroup.hh
+@@ -10,7 +10,7 @@ LICENSE file in the root directory of this source tree.
+ #include <map>
+ #include <vector>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/DataSet.hh b/astra-sim/system/DataSet.hh
+index df2033c..1322548 100644
+--- a/astra-sim/system/DataSet.hh
++++ b/astra-sim/system/DataSet.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/CallData.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/StreamStat.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/LogGP.hh b/astra-sim/system/LogGP.hh
+index 92d4619..7a810d3 100644
+--- a/astra-sim/system/LogGP.hh
++++ b/astra-sim/system/LogGP.hh
+@@ -9,7 +9,7 @@ LICENSE file in the root directory of this source tree.
+ #include <list>
+ 
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/MemBus.hh"
+ #include "astra-sim/system/MemMovRequest.hh"
+ 
+diff --git a/astra-sim/system/MemBus.hh b/astra-sim/system/MemBus.hh
+index f4e28a1..9585756 100644
+--- a/astra-sim/system/MemBus.hh
++++ b/astra-sim/system/MemBus.hh
+@@ -9,7 +9,7 @@ LICENSE file in the root directory of this source tree.
+ #include <string>
+ 
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/MemMovRequest.hh b/astra-sim/system/MemMovRequest.hh
+index b7b2d0d..19ae2b8 100644
+--- a/astra-sim/system/MemMovRequest.hh
++++ b/astra-sim/system/MemMovRequest.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __MEM_MOV_REQUEST_HH__
+ 
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/SharedBusStat.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+diff --git a/astra-sim/system/MyPacket.hh b/astra-sim/system/MyPacket.hh
+index e53b02f..090768a 100644
+--- a/astra-sim/system/MyPacket.hh
++++ b/astra-sim/system/MyPacket.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __MY_PACKET_HH__
+ 
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/NetworkStat.hh b/astra-sim/system/NetworkStat.hh
+index ced7eb5..d794dce 100644
+--- a/astra-sim/system/NetworkStat.hh
++++ b/astra-sim/system/NetworkStat.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include <list>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ 
+ namespace AstraSim {
+ 
+diff --git a/astra-sim/system/PacketBundle.hh b/astra-sim/system/PacketBundle.hh
+index 57996d5..859b353 100644
+--- a/astra-sim/system/PacketBundle.hh
++++ b/astra-sim/system/PacketBundle.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/BaseStream.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/MemBus.hh"
+ #include "astra-sim/system/MyPacket.hh"
+ 
+diff --git a/astra-sim/system/RendezvousRecvData.hh b/astra-sim/system/RendezvousRecvData.hh
+index 175e182..38d61a9 100644
+--- a/astra-sim/system/RendezvousRecvData.hh
++++ b/astra-sim/system/RendezvousRecvData.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __RENDEZVOUS_RECV_DATA_HH__
+ 
+ #include "astra-sim/system/BasicEventHandlerData.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/SimRecvCaller.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+diff --git a/astra-sim/system/RendezvousSendData.hh b/astra-sim/system/RendezvousSendData.hh
+index ca3dca0..9e297d7 100644
+--- a/astra-sim/system/RendezvousSendData.hh
++++ b/astra-sim/system/RendezvousSendData.hh
+@@ -7,7 +7,7 @@ LICENSE file in the root directory of this source tree.
+ #define __RENDEZVOUS_SEND_DATA_HH__
+ 
+ #include "astra-sim/system/BasicEventHandlerData.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/SimSendCaller.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+diff --git a/astra-sim/system/SendPacketEventHandlerData.hh b/astra-sim/system/SendPacketEventHandlerData.hh
+index 00e9514..942b730 100644
+--- a/astra-sim/system/SendPacketEventHandlerData.hh
++++ b/astra-sim/system/SendPacketEventHandlerData.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/BasicEventHandlerData.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/WorkloadLayerHandlerData.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/SimRecvCaller.hh b/astra-sim/system/SimRecvCaller.hh
+index abcb05d..8081489 100644
+--- a/astra-sim/system/SimRecvCaller.hh
++++ b/astra-sim/system/SimRecvCaller.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/CallData.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/StreamStat.hh b/astra-sim/system/StreamStat.hh
+index 87f3b41..b348983 100644
+--- a/astra-sim/system/StreamStat.hh
++++ b/astra-sim/system/StreamStat.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include <list>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/NetworkStat.hh"
+ #include "astra-sim/system/SharedBusStat.hh"
+ 
+diff --git a/astra-sim/system/Sys.cc b/astra-sim/system/Sys.cc
+index d2a279b..2f93fff 100644
+--- a/astra-sim/system/Sys.cc
++++ b/astra-sim/system/Sys.cc
+@@ -1027,8 +1027,7 @@ int Sys::get_priority(int explicit_priority) {
+         return explicit_priority;
+     }
+ 
+-    // should not reach here
+-    assert(false);
++    assert(false && "Sys::get_priority received an unsupported scheduling policy");
+     std::exit(-1);
+ }
+ 
+diff --git a/astra-sim/system/UsageTracker.hh b/astra-sim/system/UsageTracker.hh
+index 2fc7f04..4a43f1b 100644
+--- a/astra-sim/system/UsageTracker.hh
++++ b/astra-sim/system/UsageTracker.hh
+@@ -10,7 +10,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include "astra-sim/system/CSVWriter.hh"
+ #include "astra-sim/system/Callable.hh"
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/Usage.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/astraccl/custom_collectives/CustomAlgorithm.cc b/astra-sim/system/astraccl/custom_collectives/CustomAlgorithm.cc
+index e6351fb..1f65ea9 100644
+--- a/astra-sim/system/astraccl/custom_collectives/CustomAlgorithm.cc
++++ b/astra-sim/system/astraccl/custom_collectives/CustomAlgorithm.cc
+@@ -24,7 +24,7 @@ CustomAlgorithm::CustomAlgorithm(std::string et_filename, int id, int pos_in_com
+         this->et_feeder = new Chakra::FeederV3::ETFeeder(et_filename);
+         this->comm_group = comm_group;
+     } catch (const std::runtime_error& e) {
+-        // TODO(jinsun): Solve.
++        // TODO(jinsun): Propagate missing ET files as configuration errors instead of exiting here.
+         auto logger = AstraSim::LoggerFactory::get_logger("system::astraccl::custom_collectives");
+         logger->error("Error: Cannot access et file for collective algorithm: \n'" + et_filename + "'.\n"
+                      "Please adjust the system JSON file, and keep in mind the path to the et file is relative to the working directory.\n"
+@@ -63,8 +63,8 @@ void CustomAlgorithm::issue(shared_ptr<Chakra::FeederV3::ETFeederNode> node) {
+         stream->owner->front_end_sim_send(
+             0, Sys::dummy_data,
+             // Note that we're using the comm size as hardcoded in the Impl
+-            // Chakra et, ed through the comm. api, and ignore the comm.size fed
+-            // in the workload chakra et. TODO: fix.
++            // Chakra ET, pass it through the communication API, and ignore the
++            // communication size from the workload Chakra ET.
+             node->comm_size(), UINT8, dst_rank, node->comm_tag(),
+             &snd_req, Sys::FrontEndSendRecvType::NATIVE, &Sys::handleEvent,
+             sehd);
+diff --git a/astra-sim/system/astraccl/native_collectives/logical_topology/BinaryTree.hh b/astra-sim/system/astraccl/native_collectives/logical_topology/BinaryTree.hh
+index f6127f0..3328329 100644
+--- a/astra-sim/system/astraccl/native_collectives/logical_topology/BinaryTree.hh
++++ b/astra-sim/system/astraccl/native_collectives/logical_topology/BinaryTree.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include <map>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/astraccl/native_collectives/logical_topology/BasicLogicalTopology.hh"
+ #include "astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh"
+ 
+diff --git a/astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh b/astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh
+index f025bef..3c9de2d 100644
+--- a/astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh
++++ b/astra-sim/system/astraccl/native_collectives/logical_topology/LogicalTopology.hh
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #ifndef __LOGICAL_TOPOLOGY_HH__
+ #define __LOGICAL_TOPOLOGY_HH__
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/astraccl/CollectiveImpl.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh b/astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh
+index 39a664b..48f7d1d 100644
+--- a/astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh
++++ b/astra-sim/system/astraccl/native_collectives/logical_topology/Node.hh
+@@ -6,7 +6,7 @@ LICENSE file in the root directory of this source tree.
+ #ifndef __NODE_HH__
+ #define __NODE_HH__
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/astraccl/native_collectives/logical_topology/ComputeNode.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/system/scheduling/OfflineGreedy.hh b/astra-sim/system/scheduling/OfflineGreedy.hh
+index 7ba3b7a..d812a9e 100644
+--- a/astra-sim/system/scheduling/OfflineGreedy.hh
++++ b/astra-sim/system/scheduling/OfflineGreedy.hh
+@@ -8,7 +8,7 @@ LICENSE file in the root directory of this source tree.
+ 
+ #include <vector>
+ 
+-#include "astra-sim/system/Common.hh"
++#include "astra-sim/common/Common.hh"
+ #include "astra-sim/system/Sys.hh"
+ 
+ namespace AstraSim {
+diff --git a/astra-sim/workload/LocalMemUsageTracker.cc b/astra-sim/workload/LocalMemUsageTracker.cc
+index 8cc7b4c..cc14703 100644
+--- a/astra-sim/workload/LocalMemUsageTracker.cc
++++ b/astra-sim/workload/LocalMemUsageTracker.cc
+@@ -143,8 +143,7 @@ void LocalMemUsageTracker::recordWrites(
+       this->tensorSize.insert({tensorName, tensorSize});
+       this->memWrites.insert({tensorName, writeActivity});
+     } else {
+-      // each tensor should only be written once.
+-      assert(false);
++      assert(false && "LocalMemUsageTracker::recordMemWrite received a duplicate tensor write");
+     }
+   }
+ }
+diff --git a/astra-sim/workload/Statistics.cc b/astra-sim/workload/Statistics.cc
+index 628d51b..a6ceb2f 100644
+--- a/astra-sim/workload/Statistics.cc
++++ b/astra-sim/workload/Statistics.cc
+@@ -69,7 +69,7 @@ Statistics::OperatorStatistics::OperatorType Statistics::OperatorStatistics::
+         LoggerFactory::get_logger("statistics")
+             ->critical("Invalid node_type, node.id={}, node.type={}",
+                        node->id(), static_cast<uint64_t>(node->type()));
+-        assert(false);
++        assert(false && "Statistics::get_operator_type received an unknown Chakra node type");
+     }
+     return stat_node_type;
+ }
+diff --git a/tasks/astra-sim-cleanup/pbr-state.json b/tasks/astra-sim-cleanup/pbr-state.json
+index 6e43fb2..8978d5f 100644
+--- a/tasks/astra-sim-cleanup/pbr-state.json
++++ b/tasks/astra-sim-cleanup/pbr-state.json
+@@ -18,8 +18,8 @@
+   "impl_review_written": true,
+   "impl_alignment_checked": true,
+   "impl_loop_complete": true,
+-  "review_round": 0,
+-  "review_loop_started": false,
++  "review_round": 1,
++  "review_loop_started": true,
+   "review_diff_captured": false,
+   "review_result_written": false,
+   "review_fix_summary_written": false,
+@@ -30,5 +30,5 @@
+   "settlement_done": false,
+   "last_completed_step": "P1_INIT",
+   "blocked_reason": "",
+-  "updated_at": "2026-06-03T15:40:27"
++  "updated_at": "2026-06-03T15:47:54"
+ }
+
+=== staged diff: git diff --cached ===
